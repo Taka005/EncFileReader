@@ -11,13 +11,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -89,6 +94,7 @@ fun ReaderScreen(
     var sliderValue by remember(uiState.position) { mutableFloatStateOf(uiState.position.toFloat()) }
     var isPreviewActive by remember { mutableStateOf(false) }
     var originalPosition by remember { mutableFloatStateOf(uiState.position.toFloat()) }
+    val previewListState = rememberLazyListState()
     val pagerState = rememberPagerState(
         initialPage = uiState.position,
         pageCount = { uiState.pageCount }
@@ -123,6 +129,12 @@ fun ReaderScreen(
         viewModel.loadPage(manifestIndex, fileIndex, uiState.position)
         viewModel.loadPage(manifestIndex, fileIndex, uiState.position - 1)
         viewModel.loadPage(manifestIndex, fileIndex, uiState.position + 1)
+    }
+
+    LaunchedEffect(sliderValue.toInt()) {
+        if (isPreviewActive && uiState.pageCount > 0) {
+            previewListState.animateScrollToItem(sliderValue.toInt())
+        }
     }
 
     Scaffold(
@@ -308,45 +320,60 @@ fun ReaderScreen(
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .background(Color.Black.copy(alpha = 0f)),
+                            .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         val position = sliderValue.toInt() + 1
                         val pageCount = uiState.pageCount
 
                         if (isPreviewActive) {
-                            val targetIndex = sliderValue.toInt()
-                            val previewImage = uiState.loadedImages[targetIndex]
-
-                            LaunchedEffect(targetIndex) {
-                                if (previewImage == null) {
-                                    viewModel.loadPage(manifestIndex, fileIndex, targetIndex)
-                                }
-                            }
-
-                            Card(
-                                modifier = Modifier
-                                    .padding(bottom = 8.dp)
-                                    .size(width = 120.dp, height = 160.dp)
-                                    .clickable {
-                                        viewModel.setPosition(
-                                            manifestIndex,
-                                            fileIndex,
-                                            sliderValue.toInt()
-                                        )
-                                        isPreviewActive = false
-                                    },
-                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                LazyRow(
+                                    state = previewListState,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(180.dp)
+                                        .padding(bottom = 8.dp)
+                                        .background(Color.Black.copy(alpha = 0.4f)),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 16.dp)
                                 ) {
-                                    if (previewImage != null) {
-                                        PreviewItem(imageData = previewImage)
-                                    } else {
-                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                    items(pageCount) { index ->
+                                        val previewImage = uiState.loadedImages[index]
+
+                                        LaunchedEffect(index) {
+                                            if (previewImage == null) {
+                                                viewModel.loadPage(manifestIndex, fileIndex, index)
+                                            }
+                                        }
+
+                                        Card(
+                                            modifier = Modifier
+                                                .width(120.dp)
+                                                .fillMaxHeight()
+                                                .padding(bottom = 8.dp, top = 8.dp)
+                                                .clickable {
+                                                    viewModel.setPosition(
+                                                        manifestIndex,
+                                                        fileIndex,
+                                                        index
+                                                    )
+                                                    sliderValue = index.toFloat()
+                                                    isPreviewActive = false
+                                                },
+                                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (previewImage != null) {
+                                                    PreviewItem(imageData = previewImage)
+                                                } else {
+                                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
