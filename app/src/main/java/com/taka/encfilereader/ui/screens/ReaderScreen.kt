@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -335,7 +336,7 @@ fun ReaderScreen(
                                     state = previewListState,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(180.dp)
+                                        .height(200.dp)
                                         .padding(bottom = 8.dp)
                                         .background(Color.Black.copy(alpha = 0.4f)),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -350,37 +351,55 @@ fun ReaderScreen(
                                             }
                                         }
 
-                                        Card(
-                                            modifier = Modifier
-                                                .width(120.dp)
-                                                .fillMaxHeight()
-                                                .padding(bottom = 8.dp, top = 8.dp)
-                                                .clickable {
-                                                    viewModel.setPosition(
-                                                        manifestIndex,
-                                                        fileIndex,
-                                                        index
-                                                    )
-                                                    sliderValue = index.toFloat()
-                                                    isPreviewActive = false
-                                                },
-                                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                                        Column(
+                                            modifier = Modifier.width(120.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
-                                            Box(
-                                                modifier = Modifier.fillMaxSize(),
-                                                contentAlignment = Alignment.Center
+                                            Card(
+                                                modifier = Modifier
+                                                    .height(170.dp)
+                                                    .fillMaxHeight()
+                                                    .padding(bottom = 2.dp, top = 8.dp)
+                                                    .clickable {
+                                                        viewModel.setPosition(
+                                                            manifestIndex,
+                                                            fileIndex,
+                                                            index
+                                                        )
+                                                        sliderValue = index.toFloat()
+                                                        isPreviewActive = false
+                                                    },
+                                                elevation = CardDefaults.cardElevation(
+                                                    defaultElevation = 4.dp
+                                                )
                                             ) {
-                                                if (previewImage != null) {
-                                                    PreviewItem(
-                                                        manifestIndex,
-                                                        fileIndex,
-                                                        index,
-                                                        imageData = previewImage
-                                                    )
-                                                } else {
-                                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                                Box(
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    if (previewImage != null) {
+                                                        PreviewItem(
+                                                            manifestIndex,
+                                                            fileIndex,
+                                                            index,
+                                                            imageData = previewImage
+                                                        )
+                                                    } else {
+                                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                                    }
                                                 }
                                             }
+
+                                            Text(
+                                                text = "${index + 1}",
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(top = 2.dp, bottom = 2.dp),
+                                                textAlign = TextAlign.Center,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                     }
                                 }
