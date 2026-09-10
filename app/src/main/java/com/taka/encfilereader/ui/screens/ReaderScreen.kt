@@ -71,6 +71,7 @@ import androidx.navigation.navOptions
 import coil3.compose.SubcomposeAsyncImage
 import com.taka.encfilereader.ui.components.Content
 import com.taka.encfilereader.ui.components.OpenDialog
+import com.taka.encfilereader.ui.components.PreviewItem
 import com.taka.encfilereader.ui.states.FileUiState
 import com.taka.encfilereader.ui.views.HistoryViewModel
 import com.taka.encfilereader.ui.views.ReaderViewModel
@@ -92,6 +93,7 @@ fun ReaderScreen(
     var isUiVisible by remember { mutableStateOf(true) }
     var isShowMenu by remember { mutableStateOf(false) }
     var sliderValue by remember(uiState.position) { mutableFloatStateOf(uiState.position.toFloat()) }
+    var isDraggingSlider by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(
         initialPage = uiState.position,
         pageCount = { uiState.pageCount }
@@ -368,7 +370,7 @@ fun ReaderScreen(
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize(),
-                        beyondViewportPageCount = 3
+                        beyondViewportPageCount = 5
                     ) { pageIndex ->
                         val imageBytes = uiState.loadedImages[pageIndex]
 
@@ -407,6 +409,35 @@ fun ReaderScreen(
                         val position = sliderValue.toInt() + 1
                         val pageCount = uiState.pageCount
 
+                        if (isDraggingSlider) {
+                            val targetIndex = sliderValue.toInt()
+                            val previewImage = uiState.loadedImages[targetIndex]
+
+                            LaunchedEffect(targetIndex) {
+                                if (previewImage == null) {
+                                    viewModel.loadPage(manifestIndex, fileIndex, targetIndex)
+                                }
+                            }
+
+                            Card(
+                                modifier = Modifier
+                                    .padding(bottom = 8.dp)
+                                    .size(width = 120.dp, height = 160.dp),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (previewImage != null) {
+                                        PreviewItem(imageData = previewImage)
+                                    } else {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                    }
+                                }
+                            }
+                        }
+
                         Text(
                             text = "$position/$pageCount ${round((position.toFloat() / pageCount.toFloat()) * 100).toInt()}％",
                             modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -434,9 +465,12 @@ fun ReaderScreen(
                                 },
                                 value = sliderValue,
                                 onValueChange = { newValue ->
+                                    isDraggingSlider = true
                                     sliderValue = newValue
                                 },
                                 onValueChangeFinished = {
+                                    isDraggingSlider = false
+
                                     viewModel.setPosition(
                                         manifestIndex,
                                         fileIndex,
