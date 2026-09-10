@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import net.engawapg.lib.zoomable.ScrollGesturePropagation
@@ -24,6 +25,9 @@ import net.engawapg.lib.zoomable.zoomable
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Content(
+    manifestIndex: Int,
+    fileIndex: Int,
+    contentIndex: Int,
     imageData: ByteArray,
     onTap: () -> Unit
 ){
@@ -32,6 +36,9 @@ fun Content(
     SubcomposeAsyncImage(
         model = ImageRequest.Builder(LocalContext.current)
             .data(imageData)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.DISABLED)
+            .memoryCacheKey("content_${manifestIndex}_${fileIndex}_${contentIndex}")
             .crossfade(true)
             .build(),
         contentDescription = null,

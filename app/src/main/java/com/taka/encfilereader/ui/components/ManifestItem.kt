@@ -45,7 +45,7 @@ fun ManifestItem(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(manifestUiState.imageData)
                     .memoryCachePolicy(CachePolicy.ENABLED)
-                    .diskCachePolicy(CachePolicy.DISABLED)
+                    .diskCachePolicy(CachePolicy.ENABLED)
                     .crossfade(true)
                     .memoryCacheKey("manifest_${manifestUiState.manifestIndex}")
                     .build(),

@@ -12,15 +12,24 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PreviewItem(imageData: ByteArray){
+fun PreviewItem(
+    manifestIndex: Int,
+    fileIndex: Int,
+    contentIndex: Int,
+    imageData: ByteArray
+){
     SubcomposeAsyncImage(
         model = ImageRequest.Builder(LocalContext.current)
             .data(imageData)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.DISABLED)
+            .memoryCacheKey("content_${manifestIndex}_${fileIndex}_${contentIndex}")
             .crossfade(true)
             .build(),
         contentDescription = null,

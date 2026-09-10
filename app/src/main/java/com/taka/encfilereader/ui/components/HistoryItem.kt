@@ -51,7 +51,7 @@ fun HistoryItem(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(historyUiState.imageData)
                     .memoryCachePolicy(CachePolicy.ENABLED)
-                    .diskCachePolicy(CachePolicy.DISABLED)
+                    .diskCachePolicy(CachePolicy.ENABLED)
                     .memoryCacheKey("history_${historyUiState.manifestIndex}_${historyUiState.fileIndex}")
                     .crossfade(true)
                     .build(),

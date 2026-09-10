@@ -285,6 +285,9 @@ fun ReaderScreen(
                         ) {
                             if (imageBytes != null) {
                                 Content(
+                                    manifestIndex,
+                                    fileIndex,
+                                    pageIndex,
                                     imageData = imageBytes,
                                     onTap = { isUiVisible = !isUiVisible }
                                 )
@@ -368,7 +371,12 @@ fun ReaderScreen(
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 if (previewImage != null) {
-                                                    PreviewItem(imageData = previewImage)
+                                                    PreviewItem(
+                                                        manifestIndex,
+                                                        fileIndex,
+                                                        index,
+                                                        imageData = previewImage
+                                                    )
                                                 } else {
                                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                                                 }

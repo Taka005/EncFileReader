@@ -47,7 +47,7 @@ fun FileItem(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(fileUiState.imageData)
                     .memoryCachePolicy(CachePolicy.ENABLED)
-                    .diskCachePolicy(CachePolicy.DISABLED)
+                    .diskCachePolicy(CachePolicy.ENABLED)
                     .memoryCacheKey("file_${fileUiState.manifestIndex}_${fileUiState.fileIndex}")
                     .crossfade(true)
                     .build(),
