@@ -93,7 +93,8 @@ fun ReaderScreen(
     var isUiVisible by remember { mutableStateOf(true) }
     var isShowMenu by remember { mutableStateOf(false) }
     var sliderValue by remember(uiState.position) { mutableFloatStateOf(uiState.position.toFloat()) }
-    var isDraggingSlider by remember { mutableStateOf(false) }
+    var isPreviewActive by remember { mutableStateOf(false) }
+    var originalPosition by remember { mutableFloatStateOf(uiState.position.toFloat()) }
     val pagerState = rememberPagerState(
         initialPage = uiState.position,
         pageCount = { uiState.pageCount }
@@ -391,6 +392,20 @@ fun ReaderScreen(
                     }
                 }
 
+                if (isPreviewActive) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                indication = null,
+                                interactionSource = remember { MutableInteractionSource() }
+                            ) {
+                                sliderValue = originalPosition
+                                isPreviewActive = false
+                            }
+                    )
+                }
+
                 AnimatedVisibility(
                     visible = isUiVisible,
                     modifier = Modifier
@@ -409,7 +424,7 @@ fun ReaderScreen(
                         val position = sliderValue.toInt() + 1
                         val pageCount = uiState.pageCount
 
-                        if (isDraggingSlider) {
+                        if (isPreviewActive) {
                             val targetIndex = sliderValue.toInt()
                             val previewImage = uiState.loadedImages[targetIndex]
 
@@ -422,7 +437,15 @@ fun ReaderScreen(
                             Card(
                                 modifier = Modifier
                                     .padding(bottom = 8.dp)
-                                    .size(width = 120.dp, height = 160.dp),
+                                    .size(width = 120.dp, height = 160.dp)
+                                    .clickable {
+                                        viewModel.setPosition(
+                                            manifestIndex,
+                                            fileIndex,
+                                            sliderValue.toInt()
+                                        )
+                                        isPreviewActive = false
+                                    },
                                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                             ) {
                                 Box(
@@ -465,17 +488,12 @@ fun ReaderScreen(
                                 },
                                 value = sliderValue,
                                 onValueChange = { newValue ->
-                                    isDraggingSlider = true
-                                    sliderValue = newValue
-                                },
-                                onValueChangeFinished = {
-                                    isDraggingSlider = false
+                                    if (!isPreviewActive) {
+                                        originalPosition = uiState.position.toFloat()
+                                        isPreviewActive = true
+                                    }
 
-                                    viewModel.setPosition(
-                                        manifestIndex,
-                                        fileIndex,
-                                        sliderValue.toInt()
-                                    )
+                                    sliderValue = newValue
                                 },
                                 valueRange = 0f..(uiState.pageCount - 1).coerceAtLeast(0).toFloat()
                             )
