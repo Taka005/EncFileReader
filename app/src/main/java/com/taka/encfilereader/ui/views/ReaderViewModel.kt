@@ -79,7 +79,7 @@ class ReaderViewModel(
         if (_uiState.value.loadedImages.containsKey(contentIndex) || loadingJobs.containsKey(contentIndex)) return
 
         loadingJobs[contentIndex] = viewModelScope.launch {
-            manager.getContentData(manifestIndex, fileIndex, contentIndex, false).getOrNull()?.let { data ->
+            manager.getContentData(manifestIndex, fileIndex, contentIndex, true).getOrNull()?.let { data ->
                 val currentImages = _uiState.value.loadedImages.toMutableMap()
                 currentImages[contentIndex] = data
 
@@ -94,7 +94,7 @@ class ReaderViewModel(
         val currentImages = _uiState.value.loadedImages
 
         val toRemove = currentImages.keys.filter { key ->
-            abs(key - currentPosition) > 3
+            abs(key - currentPosition) > 10
         }
 
         if (toRemove.isNotEmpty()) {

@@ -233,6 +233,12 @@ fun ReaderScreen(
                     ) { pageIndex ->
                         val imageBytes = uiState.loadedImages[pageIndex]
 
+                        LaunchedEffect(pageIndex) {
+                            if (imageBytes == null) {
+                                viewModel.loadPage(manifestIndex, fileIndex, pageIndex)
+                            }
+                        }
+
                         Box(
                             modifier = Modifier
                                 .fillMaxSize(),

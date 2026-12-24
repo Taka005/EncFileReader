@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.taka.encfilereader.manager.StorageManager
 import com.taka.encfilereader.ui.states.FileUiState
 import com.taka.encfilereader.util.SortType
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -71,19 +69,19 @@ class FileListViewModel(
                 )
             }
 
-            val deferredList = _uiState.value.map { fileUi ->
-                async {
+            _uiState.value.forEach { fileUi ->
+                launch {
                     val data = manager.getContentData(manifestIndex, fileUi.fileIndex, 0).getOrNull()
-
-                    fileUi.fileIndex to data
+                    if (data != null) {
+                        _uiState.value = _uiState.value.map { item ->
+                            if (item.fileIndex == fileUi.fileIndex) {
+                                item.copy(imageData = data)
+                            } else {
+                                item
+                            }
+                        }
+                    }
                 }
-            }
-
-            val results = deferredList.awaitAll()
-
-            _uiState.value = _uiState.value.map { fileUi ->
-                val loadedData = results.find { it.first == fileUi.fileIndex }?.second
-                fileUi.copy(imageData = loadedData)
             }
         }
     }

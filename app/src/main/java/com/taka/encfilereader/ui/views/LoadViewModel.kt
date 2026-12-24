@@ -39,7 +39,7 @@ class LoadViewModel(
             }
 
             val total = currentStorage.manifestCount
-            var completedCount = 0
+            val completedCount = java.util.concurrent.atomic.AtomicInteger(0)
 
             _uiState.value = LoadUiState.Progress(0, total)
 
@@ -48,11 +48,8 @@ class LoadViewModel(
                     val result = manager.loadManifest(i)
 
                     if (result.isSuccess) {
-                        synchronized(this) {
-                            completedCount++
-                        }
-
-                        _uiState.value = LoadUiState.Progress(completedCount, total)
+                        val current = completedCount.incrementAndGet()
+                        _uiState.value = LoadUiState.Progress(current, total)
                     }
 
                     result

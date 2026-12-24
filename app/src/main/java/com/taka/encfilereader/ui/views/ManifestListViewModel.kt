@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.taka.encfilereader.manager.StorageManager
 import com.taka.encfilereader.ui.states.ManifestUiState
 import com.taka.encfilereader.util.SortType
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -53,19 +51,19 @@ class ManifestListViewModel(
                 )
             }
 
-            val deferredList = _uiState.value.map { manifestUi ->
-                async {
+            _uiState.value.forEach { manifestUi ->
+                launch {
                     val data = manager.getContentData(manifestUi.manifestIndex, 0, 0).getOrNull()
-
-                    manifestUi.manifestIndex to data
+                    if (data != null) {
+                        _uiState.value = _uiState.value.map { item ->
+                            if (item.manifestIndex == manifestUi.manifestIndex) {
+                                item.copy(imageData = data)
+                            } else {
+                                item
+                            }
+                        }
+                    }
                 }
-            }
-
-            val results = deferredList.awaitAll()
-
-            _uiState.value = _uiState.value.map { manifestUi ->
-                val loadedData = results.find { it.first == manifestUi.manifestIndex }?.second
-                manifestUi.copy(imageData = loadedData)
             }
         }
     }

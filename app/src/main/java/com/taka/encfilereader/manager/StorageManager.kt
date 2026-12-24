@@ -5,10 +5,11 @@ import com.taka.encfilereader.service.StorageService
 import com.taka.encfilereader.model.Manifest
 import com.taka.encfilereader.service.ContentCacheService
 import com.taka.encfilereader.service.ManifestCacheService
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 class StorageManager(context: Context){
     val historyManager = HistoryManager(context)
@@ -16,7 +17,7 @@ class StorageManager(context: Context){
     private var _storage: StorageService? = null
     private var _password: String? = null
     private var _displayColumns: Int = DEFAULT_DISPLAY_COLUMNS
-    private val lock = Mutex()
+    private val inFlightRequests = ConcurrentHashMap<String, Deferred<Result<ByteArray>>>()
     val manifestCacheService = ManifestCacheService(context.cacheDir)
     val contentCacheService = ContentCacheService(context.cacheDir)
 
@@ -149,15 +150,30 @@ class StorageManager(context: Context){
             return@withContext Result.success(it)
         }
 
-        lock.withLock {
-            val data = currentStorage.getContentData(manifestIndex, fileIndex, contentIndex).getOrElse { error ->
-                return@withContext Result.failure(error)
+        val deferred = synchronized(inFlightRequests) {
+            contentCacheService.get(cacheKey)?.let {
+                return@withContext Result.success(it)
             }
 
-            contentCacheService.save(cacheKey, data, isDiskCache)
+            inFlightRequests.getOrPut(cacheKey) {
+                async(Dispatchers.IO) {
+                    try {
+                        val data = currentStorage.getContentData(manifestIndex, fileIndex, contentIndex).getOrElse { error ->
+                            return@async Result.failure(error)
+                        }
 
-            Result.success(data)
+                        contentCacheService.save(cacheKey, data, isDiskCache)
+                        Result.success(data)
+                    } finally {
+                        synchronized(inFlightRequests) {
+                            inFlightRequests.remove(cacheKey)
+                        }
+                    }
+                }
+            }
         }
+
+        deferred.await()
     }
 
     fun close(){
