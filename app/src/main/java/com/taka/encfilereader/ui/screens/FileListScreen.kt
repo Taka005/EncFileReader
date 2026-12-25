@@ -306,7 +306,10 @@ fun FileListScreen(
                     columns = GridCells.Fixed(columns),
                     contentPadding = PaddingValues(3.dp)
                 ) {
-                    items(items) { item ->
+                    items(
+                        items = items,
+                        key = { it.fileIndex }
+                    ) { item ->
                         FileItem(
                             item,
                             onClick = {

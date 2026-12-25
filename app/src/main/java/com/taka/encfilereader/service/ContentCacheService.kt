@@ -33,9 +33,14 @@ class ContentCacheService(private val cacheDir: File){
     }
 
     private fun hashKey(key: String): String {
-        val digest = MessageDigest.getInstance("MD5")
-        digest.update(key.toByteArray())
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        val bytes = MessageDigest.getInstance("MD5").digest(key.toByteArray())
+        val result = CharArray(bytes.size * 2)
+        for (i in bytes.indices) {
+            val b = bytes[i].toInt() and 0xFF
+            result[i * 2] = HEX_CHARS[b ushr 4]
+            result[i * 2 + 1] = HEX_CHARS[b and 0x0F]
+        }
+        return String(result)
     }
 
     fun get(key: String): ByteArray?{
@@ -69,15 +74,17 @@ class ContentCacheService(private val cacheDir: File){
 
         try {
             diskCache.edit(hashedKey)?.apply {
-                newOutputStream(0).use {it.write(data) }
+                newOutputStream(0).use { it.write(data) }
 
                 commit()
             }
-
-            diskCache.flush()
         } catch (e: Exception) {
             e.printStackTrace()
         }
+    }
+
+    companion object {
+        private val HEX_CHARS = "0123456789abcdef".toCharArray()
     }
 
     @Synchronized

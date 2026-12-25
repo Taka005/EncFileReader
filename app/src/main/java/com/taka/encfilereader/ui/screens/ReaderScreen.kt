@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
@@ -40,6 +42,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
@@ -134,66 +137,7 @@ fun ReaderScreen(
     }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            AnimatedVisibility(
-                visible = isUiVisible,
-                enter = slideInVertically(initialOffsetY = { -it }),
-                exit = slideOutVertically(targetOffsetY = { -it })
-            ) {
-                CenterAlignedTopAppBar(
-                    title = { Text(uiState.title ?: "") },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                coroutineScope.launch {
-                                    if (drawerState.isOpen) {
-                                        drawerState.close()
-                                    } else {
-                                        drawerState.open()
-                                    }
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Menu,
-                                contentDescription = null
-                            )
-                        }
-                    },
-                    actions = {
-                        Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                            IconButton(onClick = { isShowMenu = !isShowMenu }) {
-                                Icon(
-                                    Icons.Default.MoreVert,
-                                    contentDescription = null
-                                )
-                            }
-
-                            DropdownMenu(
-                                expanded = isShowMenu,
-                                onDismissRequest = { isShowMenu = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("設定") },
-                                    onClick = {
-                                        isShowMenu = false
-
-                                        onNavigate("setting", null)
-                                    }
-                                )
-                            }
-                        }
-                    }
-                )
-            }
-        }
+        modifier = Modifier.fillMaxSize()
     ) { innerPadding ->
         ModalNavigationDrawer(
             drawerState = drawerState,
@@ -221,9 +165,7 @@ fun ReaderScreen(
             }
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
+                modifier = Modifier.fillMaxSize()
             ) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     HorizontalPager(
@@ -259,6 +201,73 @@ fun ReaderScreen(
                     }
                 }
 
+                AnimatedVisibility(
+                    visible = isUiVisible,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth(),
+                    enter = slideInVertically(initialOffsetY = { -it }),
+                    exit = slideOutVertically(targetOffsetY = { -it })
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        CenterAlignedTopAppBar(
+                            modifier = Modifier.statusBarsPadding(),
+                            title = { Text(uiState.title ?: "") },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = Color.Transparent,
+                                titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                                navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                                actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            navigationIcon = {
+                                IconButton(
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            if (drawerState.isOpen) {
+                                                drawerState.close()
+                                            } else {
+                                                drawerState.open()
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Menu,
+                                        contentDescription = null
+                                    )
+                                }
+                            },
+                            actions = {
+                                Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+                                    IconButton(onClick = { isShowMenu = !isShowMenu }) {
+                                        Icon(
+                                            Icons.Default.MoreVert,
+                                            contentDescription = null
+                                        )
+                                    }
+
+                                    DropdownMenu(
+                                        expanded = isShowMenu,
+                                        onDismissRequest = { isShowMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("設定") },
+                                            onClick = {
+                                                isShowMenu = false
+
+                                                onNavigate("setting", null)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+
                 if (isPreviewActive) {
                     Box(
                         modifier = Modifier
@@ -284,7 +293,8 @@ fun ReaderScreen(
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .navigationBarsPadding(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         val position = sliderValue.toInt() + 1
@@ -302,7 +312,10 @@ fun ReaderScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     contentPadding = PaddingValues(horizontal = 16.dp)
                                 ) {
-                                    items(pageCount) { index ->
+                                    items(
+                                        count = pageCount,
+                                        key = { index -> index }
+                                    ) { index ->
                                         val previewImage = uiState.loadedImages[index]
 
                                         LaunchedEffect(index) {

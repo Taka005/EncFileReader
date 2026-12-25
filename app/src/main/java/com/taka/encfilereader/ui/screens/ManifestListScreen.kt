@@ -300,7 +300,10 @@ fun ManifestListScreen(
                     columns = GridCells.Fixed(columns),
                     contentPadding = PaddingValues(3.dp)
                 ) {
-                    items(items) { item ->
+                    items(
+                        items = items,
+                        key = { it.manifestIndex }
+                    ) { item ->
                         ManifestItem(
                             item,
                             onClick = {
